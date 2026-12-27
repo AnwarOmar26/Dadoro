@@ -2,9 +2,9 @@
 <h1 align="center">Dadoro</h1>
 <p align="center"><strong>Stay focused. Keep your resources.</strong></p>
 <p align="center">
-  <img src="https://img.shields.io/badge/Rust-stable-24292e?logo=rust" alt="Rust stable">
-  <img src="https://img.shields.io/badge/Windows-11%20x64-2465ae" alt="Windows 11 x64">
-  <img src="https://img.shields.io/badge/Slint-1.19-9AF5C7" alt="Slint 1.19">
+  <img src="docs/rust.svg" alt="Rust stable">
+  <img src="docs/windows.svg" alt="Windows 11 x64">
+  <img src="docs/slint.svg" alt="Slint 1.19">
 </p>
 <p align="center"><a href="https://slint.dev/"><img src="docs/MadeWithSlint.png" width="150" alt="Made with Slint"></a></p>
 
