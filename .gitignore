@@ -1,0 +1,43 @@
+# Rust and local tooling
+/target/
+/dist/
+/.tools/
+/.cargo/
+**/*.rs.bk
+*.pdb
+*.exe
+*.dll
+*.obj
+*.profraw
+
+# Local QA, design and assistant files
+/.agents/
+/.codex/
+/qa/
+/reference/
+/AGENTS.md
+/DESIGN.md
+/QA.md
+/assets/app.png
+/assets/mint.png
+/assets/orange.png
+
+# Editors, personal state and credentials
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+*.tmp
+state*.json
+credentials*
+/.aws/
+.idea/
+.vscode/
+.vs/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store

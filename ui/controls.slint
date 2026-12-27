@@ -1,0 +1,162 @@
+export global Style {
+    in property <bool> light;
+    in property <color> accent: #9af5c7;
+    in property <color> on-accent: #121517;
+    out property <color> bg: light ? #fcf8f1 : #121517;
+    out property <color> surface: light ? #f3ebdf : #1c2124;
+    out property <color> ink: light ? #22201e : #faf6ee;
+    out property <color> muted: light ? #71685e : #adb4b5;
+    out property <color> rule: light ? #ded6ca : #33393c;
+    out property <color> edge: light ? #beb5a8 : #535a5d;
+    out property <image> logo: light ? @image-url("../assets/orange.svg") : @image-url("../assets/mint.svg");
+}
+
+export component Label inherits Text {
+    color: Style.ink;
+    font-size: 16px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component Hit inherits Rectangle {
+    in property <string> name;
+    in property <bool> enabled: true;
+    in property <bool> feedback: true;
+    out property <bool> hot: touch.has-hover || keys.has-focus;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: name;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    forward-focus: keys;
+    border-radius: 8px;
+    background: feedback && enabled && hot ? Style.ink.with-alpha(touch.pressed ? 0.15 : 0.07) : transparent;
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    @children
+    if keys.has-focus: Rectangle {
+        border-width: 2px; border-color: Style.ink; border-radius: root.border-radius;
+    }
+}
+
+export component IconButton inherits Hit {
+    in property <image> icon;
+    in property <length> size: 20px;
+    in property <color> tint: Style.ink;
+    width: 36px; height: 36px;
+    Image { width: root.size; height: root.size; source: root.icon; colorize: root.tint; }
+}
+export component Action inherits Hit {
+    in property <string> label;
+    in property <bool> primary;
+    in property <length> font: 16px;
+    name: label;
+    border-radius: self.height / 2;
+    height: 40px;
+    border-color: Style.edge;
+    border-width: primary ? 0px : 1px;
+    background: primary ? (self.hot ? Style.accent.darker(0.07) : Style.accent) : (self.hot ? Style.surface : transparent);
+    Label { text: root.label; horizontal-alignment: center; font-size: root.font; font-weight: 600; color: root.primary ? Style.on-accent : Style.ink; }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> value <=> input.text;
+    in property <string> hint;
+    in property <string> name;
+    callback accepted;
+    forward-focus: input;
+    background: Style.surface;
+    border-color: input.has-focus ? Style.ink : Style.edge;
+    border-width: input.has-focus ? 2px : 1px;
+    border-radius: 8px;
+    height: 42px;
+    if root.value == "": Label { x: 11px; text: root.hint; color: Style.muted; }
+    Rectangle {
+        x: 11px; width: parent.width - 22px; clip: true;
+        input := TextInput {
+            accessible-label: root.name;
+            single-line: true; font-size: 16px; color: Style.ink;
+            vertical-alignment: center;
+            selection-background-color: Style.accent;
+            selection-foreground-color: Style.on-accent;
+            accepted => { root.accepted(); }
+        }
+    }
+}
+export component Switch inherits Hit {
+    in property <bool> checked;
+    in property <string> label;
+    name: label;
+    height: 42px;
+    accessible-role: checkbox;
+    accessible-checked: checked;
+    Label { x: 0px; text: root.label; font-weight: 600; width: parent.width - 55px; }
+    Rectangle {
+        x: parent.width - 45px; width: 43px; height: 24px; border-radius: 12px;
+        background: root.checked ? Style.accent : Style.edge;
+        Rectangle { x: root.checked ? 22px : 3px; height: 18px; width: 18px; border-radius: 9px; background: root.checked ? Style.on-accent : Style.bg; }
+    }
+}
+
+export component Strip inherits Rectangle {
+    in property <float> fraction;
+    background: Style.light ? #e1d7cb : #393f41;
+    border-radius: self.height / 2;
+    Rectangle { x: 0px; width: parent.width * root.fraction; border-radius: root.border-radius; background: Style.accent; }
+}
+// Fixed advances keep every digit and the colon stationary across minute boundaries.
+export component Numerals inherits Rectangle {
+    in property <int> seconds;
+    in property <length> size;
+    in property <color> tint: Style.ink;
+    in property <string> description;
+    accessible-role: text;
+    accessible-label: description;
+    for i in 5: Text {
+        font-size: root.size; font-weight: 600;
+        color: root.tint;
+        width: root.size * 0.68;
+        x: (parent.width - self.width) / 2 + root.size * (i == 0 ? -0.95 : i == 1 ? -0.40 : i == 2 ? 0 : i == 3 ? 0.40 : 0.95);
+        vertical-alignment: center;
+        horizontal-alignment: center;
+        text: i == 2 ? ":" : i == 0 ? floor(root.seconds / 600) : i == 1 ? mod(floor(root.seconds / 60), 10) : i == 3 ? mod(floor(root.seconds / 10), 6) : mod(root.seconds, 10);
+    }
+}
+
+export component Compact inherits Rectangle {
+    in property <int> seconds: 1122;
+    in property <string> digits;
+    in property <float> progress;
+    in property <bool> left;
+    in property <bool> expanded;
+    in property <bool> running;
+    in property <length> unit: self.height / 44;
+    callback action(string);
+    background: Style.light ? #fff9ef : #191e21;
+    border-color: Style.light ? #dfd7cc : #373e40; border-width: 1px; border-radius: 11 * unit;
+    Rectangle {
+        width: 130 * root.unit; x: root.left ? parent.width - self.width : 0px;
+        Image { source: Style.logo; width: 25 * root.unit; height: self.width; x: 11 * root.unit; y: 6 * root.unit; }
+        Numerals { x: 38 * root.unit; width: 80 * root.unit; y: 0px; height: 34 * root.unit; seconds: root.seconds; description: root.digits; size: 25 * root.unit; }
+    }
+    if root.expanded: Rectangle {
+        width: 92 * root.unit; x: root.left ? 4 * root.unit : parent.width - self.width - 4 * root.unit;
+        y: 3 * root.unit; height: 30 * root.unit;
+        for title[i] in [root.running ? "Pause" : "Start or resume", "Open Dadoro", "Hide timer"]: IconButton {
+            x: i * 31 * root.unit; name: title;
+            width: parent.height; height: self.width; size: 18 * root.unit;
+            icon: i == 0 ? (root.running ? @image-url("icons/pause.svg") : @image-url("icons/play.svg")) : i == 1 ? @image-url("icons/expand.svg") : @image-url("icons/close.svg");
+            clicked => { root.action(i == 0 ? "toggle" : i == 1 ? "open" : "hide"); }
+        }
+    }
+    Strip { x: 9 * root.unit; width: parent.width - 2 * self.x; y: 36 * root.unit; height: 3 * root.unit; fraction: root.progress; }
+}

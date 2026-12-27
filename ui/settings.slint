@@ -1,0 +1,96 @@
+import { ScrollView } from "std-widgets.slint";
+import { Style,Label,Action,Hit,IconButton,Switch,Field,Compact } from "controls.slint";
+import { Dial } from "timer.slint";
+
+export struct Preview { tint: color, dial: bool, picture: image, show: bool }
+component Sample inherits Hit {
+    in property <Preview> config;
+    in property <bool> light;
+    private property <bool> selected: light == Style.light;
+    border-radius: 13px;
+    Rectangle {
+        x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px;
+        background: root.light ? #fcf8f1 : #121517; border-radius: 10px; clip: true;
+        if root.config.show: Image { width: 100%; height: 100%; source: root.config.picture; image-fit: cover; vertical-alignment: bottom; }
+        if root.config.show: Rectangle { background: root.light ? #fcf8f188 : #1215175c; }
+        if root.config.dial: Dial { width: min(76px,parent.height - 12px); height: self.width; ticks: 48; progress: 0.25; ink: root.light ? #43352c : #fffaf2; accent: root.config.tint; }
+        Label { text: "25:00"; horizontal-alignment: center; font-size: root.config.dial ? 17px : 25px; font-weight: 600; color: root.light ? #222 : #fffaf2; }
+        if !root.config.dial: Rectangle { y: parent.height * 0.72; width: 59px; height: 3px; background: root.config.tint; border-radius: 2px; }
+        if root.selected: Rectangle { x: parent.width - 29px; y: 7px; width: 22px; height: 22px; background: Style.accent; border-radius: 11px;
+            Image { source: @image-url("icons/check.svg"); colorize: Style.on-accent; width: 15px; height: 15px; }
+        }
+    }
+    border-width: selected ? 2px : 1px; border-color: selected ? Style.accent : self.hot ? Style.ink : Style.edge;
+}
+component Step inherits Rectangle {
+    in property <string> label;
+    in property <int> value;
+    callback step(int);
+    height: 44px;
+    Label { x: 0px; text: root.label; }
+    Label { x: parent.width - 96px; width: 60px; text: root.value + "%"; horizontal-alignment: center; }
+    for i in 2: IconButton {
+        x: parent.width - 36px - (1 - i) * 96px; icon: i == 0 ? @image-url("icons/minus.svg") : @image-url("icons/plus.svg");
+        name: (i == 0 ? "Decrease " : "Increase ") + root.label;
+        clicked => {root.step(i == 0 ? -1 : 1);}
+    }
+}
+export component Settings inherits Rectangle {
+    in property <[Preview]> previews;
+    in property <[color]> colors;
+    in-out property <string> hex;
+    in property <bool> art;
+    in property <bool> file;
+    in property <bool> mini;
+    in property <bool> dial;
+    in property <bool> sound;
+    in property <bool> notifications;
+    in property <bool> startup;
+    in property <int> scale;
+    in property <int> opacity-value;
+    callback action(string);
+    ScrollView {
+        content-height: 844px;
+        content-width: self.visible-width;
+        Rectangle {
+            x: 2px; width: parent.width - 12px; y: 0px; height: 844px;
+            Label { x: 0px; y: 0px; height: 26px; text: "Visual theme"; font-weight: 600; }
+            for p[i] in root.previews: Rectangle {
+                y: 34px; height: 126px;
+                x: i * (self.width + 12px); width: (parent.width - 12px) / 2;
+                Sample { y: 0px; height: 96px; light: i == 1; config: p; name: i == 0 ? "Midnight Forest" : "Warm Minimal";
+                    clicked => {root.action(i == 0 ? "dark" : "light");} }
+                Label { y: 97px; height: 27px; font-size: 15px; horizontal-alignment: center; text: i == 0 ? "Midnight Forest" : "Warm Minimal"; }
+            }
+            Label { x: 0px; y: 166px; height: 27px; text: "Accent color"; font-weight: 600; }
+            Rectangle {
+                y: 197px; height: 40px;
+                for c[i] in root.colors: Hit {
+                    width: 36px; height: 36px; x: i * 40px; border-radius: 18px;
+                    border-width: 2px; border-color: c == Style.accent ? Style.ink : transparent;
+                    name: "Accent " + (i + 1);
+                    Rectangle { width: 26px; height: 26px; border-radius: 13px; background: c; }
+                    clicked => {root.action("color" + i);}
+                }
+                Field { x: 168px; width: parent.width - 204px; height: 36px; name: "Custom HEX color"; value <=> root.hex; accepted => {root.action("hex");} }
+                IconButton { x: parent.width - 36px; name: "Apply HEX color"; icon: @image-url("icons/check.svg"); clicked => {root.action("hex");} }
+            }
+            Rectangle { y: 247px; height: 1px; background: Style.rule; }
+            Switch { y: 251px; label: "Background image"; checked: root.art; clicked => {root.action("background");} }
+            Action { y: 296px; height: 32px; font: 14px; x: 0px; width: 143px; label: "Choose image…"; clicked => {root.action("image");} }
+            if root.file: Action { y: 296px; height: 32px; font: 14px; x: 152px; width: 122px; label: "Use default"; clicked => {root.action("clear-image");} }
+            Switch { y: 335px; label: "Circular timer"; checked: root.dial; clicked => {root.action("dial");} }
+            Rectangle { y: 379px; height: 1px; background: Style.rule; }
+            Switch { y: 382px; label: "Show mini timer"; checked: root.mini; clicked => {root.action("mini");} }
+            Compact { y: 440px - (self.height - 44px) / 2; height: 44px * root.scale / 100; width: 130px * root.scale / 100; digits: "18:42"; progress: 0.252; opacity: root.opacity-value / 100; }
+            Step { y: 488px; label: "Mini timer size"; value: root.scale; step(i) => {root.action(i < 0 ? "smaller" : "larger");} }
+            Step { y: 532px; label: "Opacity"; value: root.opacity-value; step(i) => {root.action(i < 0 ? "dimmer" : "brighter");} }
+            Rectangle { y: 581px; height: 1px; background: Style.rule; }
+            Switch { y: 591px; label: "Notifications"; checked: root.notifications; clicked => {root.action("notifications");} }
+            Switch { y: 635px; label: "Timer alarm"; checked: root.sound; clicked => {root.action("sound");} }
+            Switch { y: 679px; label: "Start with Windows"; checked: root.startup; clicked => {root.action("startup");} }
+            Action { y: 744px; label: "Reset theme"; width: 158px; clicked => {root.action("defaults");} }
+            Label { y: 798px; height: 22px; text: "Dadoro by Anwar Omar"; horizontal-alignment: center; color: Style.muted; font-size: 13px; }
+        }
+    }
+}

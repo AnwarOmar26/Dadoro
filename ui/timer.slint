@@ -1,0 +1,99 @@
+import {Style, Hit, IconButton, Label, Strip, Numerals} from "controls.slint";
+
+export component Dial inherits Rectangle {
+    in property <float> progress;
+    in property <color> accent: Style.accent;
+    in property <color> ink: Style.ink;
+    in property <int> ticks: 96;
+    for i in root.ticks: Path {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        viewbox-width: 400; viewbox-height: 400;
+        private property <angle> a: 360deg * i / root.ticks;
+        private property <float> inner: mod(i, root.ticks / 12) == 0 ? 173 : 185;
+        stroke: i == 0 || i / root.ticks < root.progress ? root.accent : root.ink;
+        stroke-width: root.width / 400 * (i == 0 ? 4 : mod(i, root.ticks / 12) == 0 ? 1.8 : 1.25);
+        MoveTo { x: 200 + sin(parent.a) * parent.inner; y: 200 - cos(parent.a) * parent.inner; }
+        LineTo { x: 200 + sin(parent.a) * 197; y: 200 - cos(parent.a) * 197; }
+    }
+}
+export component TimerPane inherits Rectangle {
+    in property <image> art;
+    in property <bool> background-on;
+    in property <bool> dial;
+    in property <bool> rest;
+    in property <string> digits; in property <int> seconds;
+    in property <float> progress;
+    in property <string> caption;
+    in property <string> activity;
+    callback action(string);
+    clip: true;
+    private property <length> u: min(self.width / 540, self.height / 600, 1.36px);
+    if background-on: Rectangle {
+        y: parent.height - self.height; height: max(root.width, root.height * 0.94);
+        Image { width: 100%; height: 100%; source: root.art; image-fit: cover; vertical-alignment: bottom; }
+        Rectangle { background: @linear-gradient(180deg, Style.bg 0%, Style.bg 34%, Style.bg.with-alpha(0.88) 53%, Style.bg.with-alpha(0.10) 78%); }
+    }
+    Rectangle {
+        width: 540 * root.u; height: 600 * root.u;
+        switcher := Rectangle {
+            y: (root.dial ? 32 : 82) * root.u; width: 253 * root.u; height: 44 * root.u;
+            border-width: 1px; border-radius: self.height / 2; border-color: Style.edge;
+            background: Style.surface.with-alpha(0.6);
+            for label[i] in ["Focus","Break"]: Hit {
+                name: label;
+                width: (parent.width - 6px) / 2; height: parent.height - 6px; x: 3px + i * self.width;
+                border-radius: self.height / 2;
+                private property <bool> active: (i == 1) == root.rest;
+                background: self.active ? Style.accent : self.hot ? Style.ink.with-alpha(0.08) : transparent;
+                Label { text: label; color: parent.active ? Style.on-accent : Style.ink; font-size: 19 * root.u; font-weight: parent.active ? 600 : 400; horizontal-alignment: center; }
+                clicked => {root.action(i == 0 ? "focus" : "break");}
+            }
+        }
+        if root.dial: Dial { width: 391 * root.u; height: self.width; y: 101 * root.u; progress: root.progress; }
+        digits := Hit {
+            name: "Change duration, " + root.digits;
+            width: (root.dial ? 337 : 442) * root.u;
+            height: (root.dial ? 149 : 178) * root.u;
+            y: (root.dial ? 289 : 228) * root.u - self.height / 2;
+            feedback: false;
+            Numerals {
+                size: (root.dial ? 112 : 144) * root.u;
+                seconds: root.seconds; description: root.digits;
+                tint: parent.hot ? Style.muted : Style.ink;
+            }
+            clicked => {root.action("duration");}
+        }
+        if !root.dial: Rectangle {
+            width: 362 * root.u; height: 5 * root.u; y: 331 * root.u;
+            for i in 6: Strip {
+                x: i * (parent.width + 6 * root.u) / 6;
+                width: (parent.width - 30 * root.u) / 6;
+                fraction: clamp(root.progress * 6 - i,0,1);
+            }
+        }
+        if root.activity != "": Label {
+            width: (root.dial ? 236 : 360) * root.u; height: 28 * root.u;
+            y: (root.dial ? 359 : 341) * root.u; font-size: 16 * root.u;
+            color: Style.muted; text: root.activity; horizontal-alignment: center;
+        }
+        Rectangle {
+            y: (root.dial ? 518 : 374) * root.u; width: 259 * root.u; height: 57 * root.u;
+            Hit {
+                x: 0px; width: 187 * root.u; name: root.caption;
+                border-radius: self.height / 2; background: self.hot ? Style.accent.darker(0.08) : Style.accent;
+                Rectangle {
+                    width: button-label.preferred-width + 34 * root.u;
+                    Image { source: root.caption == "Pause" ? @image-url("icons/pause.svg") : @image-url("icons/play.svg"); colorize: Style.on-accent; x: 0px; height: 24 * root.u; width: self.height; }
+                    button-label := Label { x: 34 * root.u; text: root.caption; font-weight: 600; font-size: 22 * root.u; color: Style.on-accent; }
+                }
+                clicked => { root.action("toggle"); }
+            }
+            IconButton {
+                x: 202 * root.u; width: parent.height; height: self.width; size: 31 * root.u;
+                border-radius: self.height / 2; border-width: 1px; border-color: Style.edge;
+                icon: @image-url("icons/reset.svg"); name: "Reset timer";
+                clicked => { root.action("reset"); }
+            }
+        }
+    }
+}

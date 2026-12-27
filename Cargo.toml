@@ -1,0 +1,33 @@
+[package]
+name = "dadoro"
+version = "1.0.0"
+edition = "2024"
+authors = ["Anwar Omar"]
+license = "MIT"
+publish = false
+
+[dependencies]
+slint = { version = "~1.19.1", default-features = false, features = ["std", "compat-1-18", "backend-winit", "renderer-software", "unstable-winit-030", "raw-window-handle-06", "accessibility"] }
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png","jpeg"] }
+windows-sys = { version = "0.61", features = [
+ "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Media_Audio",
+ "Win32_Security", "Win32_System_LibraryLoader", "Win32_System_Registry",
+ "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Time",
+ "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls_Dialogs"
+] }
+
+[build-dependencies]
+slint-build = "~1.19.1"
+object = { version = "0.38", default-features = false, features = ["write", "coff"] }
+
+[profile.release]
+strip = true
+opt-level = "s"
+panic = "abort"
+
+[profile.dev]
+debug = 0
+
